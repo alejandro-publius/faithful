@@ -15,6 +15,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   the full `run_pipeline`, for the four claim categories Faithful claims to
   detect (added, dropped, overstated, contradicted) plus a clean summary that
   flags nothing.
+- `ControlEvalResult.audit_at_k(k)` evaluates exactly *k* reviews, averaging
+  over ties and reporting the minimum and maximum attacks sent to review.
+  `examples/run_audit_budget.py` compares the monitor with uniform random
+  selection and a shortening rule, with optional JSON output.
 - `docs/web-viewer.png`: a screenshot of the bundled side-by-side viewer,
   referenced near the top of the README.
 - `CITATION.cff` and this changelog.

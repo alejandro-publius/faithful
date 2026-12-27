@@ -1,6 +1,8 @@
 # Faithful
 
-**Faithful checks AI-generated summaries of scientific papers against the source, and flags every claim the summary adds, drops, overstates, or contradicts.**
+**Faithful checks AI-generated summaries of scientific papers against their
+sources. It flags possible additions, omissions, overstatements and
+contradictions for human review.**
 
 [![CI](https://github.com/alejandro-publius/faithful/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandro-publius/faithful/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -49,9 +51,22 @@ is pinned by characterization tests (`tests/test_align.py`,
 `tests/test_classify.py`), so a change to any lexicon, threshold, or decision
 rule fails a test instead of silently relabeling claims.
 
-Everything below runs on the standard library with no keys; the numbers it
-prints describe a hand-written demo suite, not validated accuracy — see the
-[status and honesty note](#status-and-honesty-note).
+### How much can a length check catch?
+
+On the [18-example synthetic suite](https://github.com/alejandro-publius/faithful/blob/2c964643754b0a724027d66356b31c7172f4527b/examples/control_suite.jsonl),
+seven of nine honest summaries copy the source exactly. With seven reviews,
+Faithful catches seven attacks. A rule that only checks how much shorter the
+summary is also catches seven. Five attacks appear in both sets.
+
+```bash
+python examples/run_audit_budget.py --audits 7
+python examples/run_audit_budget.py --audits 9 --json
+```
+
+This [fixed-budget comparison](docs/audit-budget.md) includes random review
+and accounts for tied scores. The length rule was chosen after inspecting
+the examples. These offline runs illustrate a weakness of the suite.
+Accuracy on real summaries [remains unmeasured](#status-and-honesty-note).
 
 ## The problem
 
@@ -306,6 +321,7 @@ viewer is a hard-coded sample mirroring the example above.
 
 ```bash
 pytest                         # or: python tests/test_extract.py
+python -m pytest --collect-only -q  # list tests and show the current count
 ```
 
 Every test runs offline. `tests/test_align.py` and `tests/test_classify.py`
@@ -335,14 +351,13 @@ faithful/
 │   ├── sample_summary.txt  a summary that overstates one claim, drops a caveat
 │   ├── run_example.py      runs the pipeline and prints a per-claim report
 │   ├── control_suite.jsonl synthetic faithful/unfaithful summaries for the eval
+│   ├── run_audit_budget.py compares rankings at a fixed review count
 │   └── run_control_eval.py runs the control evaluation and prints the frontier
 ├── web/index.html          dependency-free side-by-side viewer
 ├── docs/control.md         threat model, monitor, and honest self-critique
+├── docs/audit-budget.md    tie handling, baselines and worked example
 ├── data/README.md          the evaluation set and labeling schema (to be built)
-└── tests/                  77 tests; scoring behavior is pinned by
-                            characterization tests (test_align, test_classify),
-                            and the model backends are tested offline against an
-                            in-memory fake client
+└── tests/                  offline checks of scoring, audit policies and model backends
 ```
 
 ## Roadmap (90-day build)

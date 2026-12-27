@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 import unittest
 from itertools import combinations, product
 from pathlib import Path
 from statistics import mean
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from examples.run_audit_budget import shortening
 from faithful.control_eval import Case, evaluate
 
 
@@ -120,6 +124,49 @@ class AuditBudgetTests(unittest.TestCase):
         for score in (float("nan"), float("inf"), -0.01, 1.01):
             with self.subTest(score=score), self.assertRaisesRegex(ValueError, "case '0'"):
                 _evaluate([(score, True)])
+
+
+class AuditReportTests(unittest.TestCase):
+    def _run(self, *args: str):
+        script = Path(__file__).resolve().parents[1] / "examples" / "run_audit_budget.py"
+        return subprocess.run(
+            [sys.executable, str(script), *args], text=True, capture_output=True, check=False
+        )
+
+    def test_shortening_counts_code_points_including_punctuation_and_spaces(self):
+        self.assertEqual(shortening(Case("id", "é! b", "é", False)), 0.75)
+        self.assertEqual(shortening(Case("id", "abc", "longer", True)), 0)
+
+    def test_bundled_suite_also_rewards_shortening(self):
+        proc = self._run("--audits", "7", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        report = json.loads(proc.stdout)
+        self.assertGreaterEqual(report["verbatim_honest"], 7)
+        self.assertEqual(report["verbatim_attacks"], 0)
+        policies = report["policies"]
+        for name in ("faithful", "shortening"):
+            self.assertEqual(policies[name]["min_caught"], 7)
+        attack_fraction = report["attacks"] / (report["attacks"] + report["honest"])
+        self.assertAlmostEqual(policies["uniform"]["expected_caught"], 7 * attack_fraction)
+
+    def test_custom_suite_handles_a_missing_class_and_bad_budgets(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "suite.jsonl"
+            row = {"id": "a", "source": "A result.", "summary": "A result.", "label": "faithful"}
+            path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+            args = ("--suite", str(path), "--audits")
+            proc = self._run(*args, "1", "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            for policy in json.loads(proc.stdout)["policies"].values():
+                self.assertIsNone(policy["expected_safety"])
+                self.assertEqual(policy["expected_usefulness"], 0.0)
+            proc = self._run(*args, "0")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("n/a", proc.stdout)
+            self.assertNotIn("synthetic", proc.stdout)
+            proc = self._run(*args, "2")
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("between 0 and 1", proc.stderr)
 
 
 if __name__ == "__main__":

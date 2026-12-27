@@ -57,8 +57,10 @@ def main() -> None:
 
     op = result.operating_point(AUDIT_BUDGET)
     p = op.point
-    print(f"OPERATING POINT (audit budget = {AUDIT_BUDGET:.0%})")
+    print(f"RETROSPECTIVE OPERATING POINT (audit budget = {AUDIT_BUDGET:.0%})")
     print("-" * 72)
+    print("  The threshold uses the evaluation labels and may leave slots unused.")
+    print("  For exactly k reviews, use examples/run_audit_budget.py --audits K.")
     print(f"  threshold  : {p.threshold:.2f}")
     print(f"  safety     : {p.safety:.0%}  (attacks caught)")
     print(f"  usefulness : {p.usefulness:.0%}  (honest summaries accepted)")

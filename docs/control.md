@@ -39,6 +39,11 @@ A deployment protocol then *accepts* low-suspicion summaries and *audits* the
 most suspicious — routing them to a human with the source in hand — subject to an
 **audit budget**: the fraction of summaries a human can actually review.
 
+The threshold sweep uses the labels to choose the best affordable point on
+this suite. A reviewer can also commit to exactly *k* reviews before seeing
+any labels. The [fixed-budget comparison](audit-budget.md) evaluates that
+policy alongside uniform random review and a rule based only on text length.
+
 The design choice worth stating: alignment (find the passage) is kept separate
 from classification (does the passage actually support the claim?). This mirrors
 the distinction between a citation *existing* and a citation being *faithful*
