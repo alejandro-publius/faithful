@@ -1,25 +1,28 @@
 # Faithful
 
-**Faithful checks AI-generated summaries of scientific papers against the source, and flags every claim the summary adds, drops, overstates, or contradicts.**
+Faithful compares AI summaries with the source paper, claim by claim. In the [sample abstract](examples/sample_paper.txt), the authors report an association. The [summary](examples/sample_summary.txt) says “cures.” Faithful flags the stronger wording and points to the passage a reviewer should check.
 
 [![CI](https://github.com/alejandro-publius/faithful/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandro-publius/faithful/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 
-> Status: early prototype · Python 3.9+ · MIT licensed · runs with no API keys
+## Quickstart
 
----
+Run the example with Python 3.9+ and the standard library. It needs no API key.
+
+```bash
+git clone https://github.com/alejandro-publius/faithful.git
+cd faithful
+python3 examples/run_example.py
+```
+
+The demo labels four claims, one each as supported, overstated, contradicted and unsupported. It also flags two omitted caveats. [Read the output](#expected-output) or open [`web/index.html`](web/index.html) locally to see the same example side by side.
+
+**Prototype.** The demo uses a fictional paper and a hand-written summary. Accuracy on real papers remains unmeasured. [Read the limitations](#status-and-honesty-note).
 
 ![Faithful's side-by-side claim viewer, showing a source abstract on the left and a color-coded AI summary on the right](docs/web-viewer.png)
 
-*The bundled [`web/index.html`](web/index.html) viewer, opened directly in a browser with no server or build step, showing the same catches as the [example run](#expected-output) below.*
-
 ## What Faithful measures
-
-The failure class is **unfaithful summarization**: an AI summary that changes
-what its source says while sounding like a neutral retelling. Faithful
-decomposes that into claim-level verdicts, so "the summary is wrong" becomes
-*which claim, which way, against which passage*:
 
 | Verdict | The summary... | Example failure |
 | ------- | -------------- | --------------- |
@@ -29,55 +32,7 @@ decomposes that into claim-level verdicts, so "the summary is wrong" becomes
 | `contradicted` | **reverses** the source | "no significant change" → "a significant increase" |
 | `supported` | restates the source faithfully | — |
 
-**How scoring works.** A three-stage pipeline produces the verdicts: source and
-summary are segmented into discrete claims; each summary claim is aligned to
-its best supporting source passage (IDF-weighted lexical overlap by default, an
-optional Cohere Rerank backend for real paraphrase matching); the pair is then
-classified into one of the four labels, each with a human-readable rationale
-and the evidence passage attached. A monitor layer aggregates per-claim
-verdicts into one summary-level **suspicion score** in `[0, 1]` (noisy-OR, so a
-single contradiction flags a summary while small issues accumulate), and a
-control-style evaluation sweeps the audit threshold to trace the
-**safety-vs-usefulness frontier** — attacks caught vs. honest summaries passed
-at a given audit budget.
-
-**What a run outputs.** `python examples/run_example.py` prints per-claim
-verdicts with rationales and evidence, the dropped caveats, and label counts
-(full output [below](#expected-output)). `python examples/run_control_eval.py`
-prints the monitor's frontier over a bundled red-team suite. Scoring behavior
-is pinned by characterization tests (`tests/test_align.py`,
-`tests/test_classify.py`), so a change to any lexicon, threshold, or decision
-rule fails a test instead of silently relabeling claims.
-
-Everything below runs on the standard library with no keys; the numbers it
-prints describe a hand-written demo suite, not validated accuracy — see the
-[status and honesty note](#status-and-honesty-note).
-
-## The problem
-
-More and more people meet a scientific paper through an AI summary rather than
-the paper itself. That is often useful — but a summary is a lossy, confident
-retelling. A single dropped caveat ("in a mouse model", "not yet validated in
-humans") or a quietly inflated verb ("was associated with" → "cures") can turn a
-careful finding into a claim the authors never made. The reader who never opens
-the original has no way to know.
-
-This matters most in biology and microbiome research, our first target domain,
-where results are frequently preliminary, hedged, and specific to a model
-organism — exactly the qualifications a fluent summary tends to smooth away.
-
-## Why "Faithful"
-
-An AI summary can quietly **replace** the source with one confident answer. The
-answer sounds authoritative, so the reader stops there and the original is never
-consulted. Faithful is built on the opposite instinct: **keep the human and the
-source in the loop.** Instead of asking you to trust a summary, it puts each
-summary claim next to the passage that should support it and shows you where the
-two diverge — so a person can judge, with the source in hand, rather than
-deferring to a single confident paraphrase.
-
-Faithful does not decide what is true. It surfaces disagreements between a
-summary and its source and makes them easy to inspect.
+In the [monitor evaluation](docs/control.md), the best cutoff at a 50% review budget flags eight of nine misleading summaries. The same examples set and test that cutoff. Run `python3 examples/run_control_eval.py` to reproduce it.
 
 ## How it works
 
@@ -207,37 +162,11 @@ suite** — a methodology demo, not a benchmark on real papers. As with the rest
 of the repo, no accuracy is claimed against real scientific summaries until a
 human-labeled set exists.
 
-## Quickstart
-
-Requires Python 3.9+ (developed and tested on 3.9). The example itself needs
-**no dependencies and no API keys** — it runs on the standard library.
-
-```bash
-# 1. Clone and enter the repo
-git clone https://github.com/alejandro-publius/faithful.git
-cd faithful
-
-# 2. Create and activate a virtual environment
-#    (use `python3` if `python` is not on your PATH, e.g. on macOS)
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-
-# 3. Install (only needed for the test runner; the example needs nothing)
-pip install -r requirements.txt
-
-# 4. Run the example
-python examples/run_example.py
-```
-
-No virtualenv? The example has no dependencies, so you can also just run
-`python3 examples/run_example.py` from the repo root.
+## Sample report
 
 ### Expected output
 
-The bundled summary ([`examples/sample_summary.txt`](examples/sample_summary.txt))
-deliberately overstates one claim and drops a caveat from the mock abstract
-([`examples/sample_paper.txt`](examples/sample_paper.txt)), so the demo shows a
-real catch:
+The [sample summary](examples/sample_summary.txt) changes the meaning of the [fictional abstract](examples/sample_paper.txt) in several ways.
 
 ```text
 ========================================================================
@@ -305,7 +234,8 @@ viewer is a hard-coded sample mirroring the example above.
 ### Running the tests
 
 ```bash
-pytest                         # or: python tests/test_extract.py
+python3 -m pip install -e ".[test]"
+python3 -m pytest -q
 ```
 
 Every test runs offline. `tests/test_align.py` and `tests/test_classify.py`
@@ -329,37 +259,39 @@ faithful/
 │   ├── classify.py         stage 3 — rule cues + numeric-consistency check
 │   ├── monitor.py          trusted-monitor layer — summary-level suspicion score
 │   ├── control_eval.py     red/blue-team safety-vs-usefulness evaluation
+│   ├── source_holdout.py   cross-validation of the review threshold by source
 │   └── pipeline.py         runs all three stages, returns structured results
 ├── examples/
 │   ├── sample_paper.txt    a short mock microbiome abstract
 │   ├── sample_summary.txt  a summary that overstates one claim, drops a caveat
 │   ├── run_example.py      runs the pipeline and prints a per-claim report
 │   ├── control_suite.jsonl synthetic faithful/unfaithful summaries for the eval
+│   ├── check_source_holdout.py  compare held-out and in-sample decisions
 │   └── run_control_eval.py runs the control evaluation and prints the frontier
 ├── web/index.html          dependency-free side-by-side viewer
 ├── docs/control.md         threat model, monitor, and honest self-critique
 ├── data/README.md          the evaluation set and labeling schema (to be built)
-└── tests/                  77 tests; scoring behavior is pinned by
+└── tests/                  Scoring behavior is pinned by
                             characterization tests (test_align, test_classify),
                             and the model backends are tested offline against an
                             in-memory fake client
 ```
 
-## Roadmap (90-day build)
+## Roadmap
 
 A focused first quarter to get from this scaffold to a validated prototype.
 
-- **Weeks 1–3 — Extraction & test-set assembly.** Harden claim extraction on
+- **Extraction & test-set assembly.** Harden claim extraction on
   real abstracts and results sections; begin assembling the evaluation set of
   real papers and their AI summaries (see [`data/README.md`](data/README.md)).
-- **Weeks 4–7 — Alignment & classification + validation set.** Implement the
+- **Alignment & classification + validation set.** Implement the
   LLM-backed aligner and classifier behind the existing interfaces; build a
   human-labeled validation set with a microbiologist annotating each claim.
-- **Weeks 8–11 — Hard cases & interface.** Refine on the cases the heuristics
+- **Hard cases & interface.** Refine on the cases the heuristics
   and the model miss (numeric distortion, scope shifts from model organism to
   human, subtle overstatement); develop the side-by-side interface into a usable
   review tool.
-- **Week 12 — Writeup.** A public writeup on how AI systems misread scientific
+- **Writeup.** A public writeup on how AI systems misread scientific
   papers, grounded in the labeled failures observed during the build.
 
 ## Status and honesty note
