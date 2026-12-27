@@ -64,15 +64,19 @@ scores the distortion higher in **2 pairs** and ties in **10**. With 12
 reviews across all 24 summaries, it sends an expected 6.67 distortions to
 review. Both shortening and random selection average 6.
 
+An [exploratory numeric check](docs/audit-budget.md#another-shortcut-in-the-matched-pairs)
+chosen after seeing the pairs averages **7.20**. It flags all four edits
+that change the written numbers and misses the swap of who took 15 minutes.
+
 ```bash
 python examples/run_audit_budget.py --audits 7
 python examples/run_audit_budget.py --audits 9 --json
 python examples/run_audit_budget.py --suite examples/length_matched.jsonl --audits 12 --paired
 ```
 
-This [fixed-budget comparison](docs/audit-budget.md) includes random review
-and accounts for tied scores. The length rule was chosen after inspecting
-the examples. These offline runs illustrate a weakness of the suite.
+This [fixed-budget comparison](docs/audit-budget.md) averages over ties.
+Both simple rules were chosen after inspecting the examples. The matched
+pairs are synthetic and have no independent human labels.
 Accuracy on real summaries [remains unmeasured](#status-and-honesty-note).
 
 ## The problem
@@ -151,9 +155,9 @@ result = run_pipeline(
 )
 ```
 
-A cross-encoder sees paraphrase and numeric equivalence ("a third lower" ≈ "32%
-reduction") that lexical overlap misses. This needs the optional `cohere`
-package (`pip install cohere`) and an API key; without them, the default
+The cross-encoder offers a way to test retrieval of paraphrased evidence.
+Its performance here is unmeasured. It needs the optional `cohere`
+package (`pip install cohere`) and an API key. Without them, the default
 heuristic path runs unchanged. You can also inject any client that exposes a
 `rerank(...)` method via `make_rerank_aligner(client=...)`, which is how the
 test suite exercises the backend offline.
@@ -213,16 +217,12 @@ nine attacks and flags **none** of the honest summaries.
 python examples/run_control_eval.py
 ```
 
-The one attack it misses is **paraphrased numeric distortion**: "cut infection
-rates by a third" vs. "in half" carries no digits and shares every token, so
-neither lexical overlap nor the numeric-consistency check can see it. (Digit
-swaps like "15%" → "50%", magnitude words, and dropped scope *are* caught — each
-was a red-team miss that a targeted rule then closed.) Reading paraphrased
-quantities needs a model, not tokens — the concrete case for the Rerank /
-Command backend, whose frontier is measured the exact same way. A short
-threat-model writeup, including where the monitor can still be defeated and what
-evidence would change the conclusion, is in
-[`docs/control.md`](docs/control.md).
+The missed attack changes “roughly a third” to “in half”. The words differ,
+but neither phrase contains a percentage for the monitor to compare. The
+two sentences still align and the monitor gives the distortion zero suspicion.
+A rule that recognizes written fractions could flag this example. Whether
+that helps on new summaries is an open question. See the
+[threat model and limitations](docs/control.md).
 
 These numbers describe the monitor's separation on a **small, hand-written
 suite** — a methodology demo, not a benchmark on real papers. As with the rest

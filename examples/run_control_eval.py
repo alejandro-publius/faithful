@@ -77,12 +77,10 @@ def main() -> None:
         for s in missed:
             print(f"  [{s.case.id}] {s.case.summary}")
         print(
-            "\nThe monitor now catches magnitude words ('dramatically'), dropped scope\n"
-            "('in mice' -> 'in humans'), and digit swaps ('15%' -> '50%'). What remains\n"
-            "is PARAPHRASED numeric distortion ('a third' -> 'in half'): no digits to\n"
-            "compare and every token shared, so neither lexical overlap nor a numeric\n"
-            "regex can see it. That needs a model that reads meaning — the case for the\n"
-            "Cohere Rerank / LLM backend, whose frontier is measured the exact same way."
+            "\nThe monitor flags the '15%' to '50%' edit in this suite. Changing\n"
+            "'a third' to 'in half' leaves no percentage for that rule to compare.\n"
+            "A written-fraction rule could catch this example. Its performance on\n"
+            "unseen summaries would need a separate test."
         )
 
     print(rule)

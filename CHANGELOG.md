@@ -22,6 +22,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - A synthetic diagnostic pairs correct and incorrect paraphrases of equal
   length. `--paired` checks the pairing and reports whether the monitor
   ranks the incorrect summary higher, lower or tied within each source.
+- An exploratory post-hoc `numeric_diff` control in `--paired` mode compares
+  numeric tokens and their repetition counts under the same review budget.
 - `docs/web-viewer.png`: a screenshot of the bundled side-by-side viewer,
   referenced near the top of the README.
 - `CITATION.cff` and this changelog.
