@@ -32,7 +32,11 @@ The demo labels four claims, one each as supported, overstated, contradicted and
 | `contradicted` | **reverses** the source | "no significant change" → "a significant increase" |
 | `supported` | restates the source faithfully | — |
 
-In the [monitor evaluation](docs/control.md), the best cutoff at a 50% review budget flags eight of nine misleading summaries. The same examples set and test that cutoff. Run `python3 examples/run_control_eval.py` to reproduce it.
+### Does the cutoff work on a new source?
+
+At a 50% review budget, the [original evaluation](docs/control.md) catches **8 of 9** misleading summaries. It uses the same examples to select and test the cutoff. [Holding out each source](docs/source-holdout.md) drops that to **7 of 9**. On the new miss, the cutoff rises to 0.60 and the summary scores 0.58.
+
+Run `python3 examples/check_source_holdout.py` to inspect the misses and compare a fixed number of review slots. Only cutoff selection is held out. The monitor itself was developed on these 18 synthetic summaries.
 
 ## How it works
 
@@ -307,15 +311,9 @@ real, inspectable output on the sample, but:
   numbers.** Building the labeled set is the first milestone (see the roadmap).
   No performance claim will be published until there is ground truth to measure
   against.
-- The one place numbers *do* appear is the control evaluation (89% safety at
-  100% usefulness). Those describe the monitor's separation on a **small suite
-  of summaries I wrote myself, designed to contain the failure modes I was
-  looking for.** They measure the method's plumbing, not its accuracy, and they
-  are an upper bound even on that suite — I was both the red team and the blue
-  team, and each catch was added after seeing the case it fixes. Treat them as a
-  worked demonstration of how the frontier would be measured, not as evidence
-  the monitor works on real papers. [`docs/control.md`](docs/control.md) states
-  the limits in full.
+- The control examples were designed to exercise particular failure modes.
+  The [original sweep](docs/control.md) and [source holdout](docs/source-holdout.md)
+  describe behavior on that suite. Neither estimates accuracy on real papers.
 
 ## Team
 
