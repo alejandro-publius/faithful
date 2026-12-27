@@ -108,9 +108,8 @@ def test_digit_swap_numeric_distortion_is_caught():
 
 
 def test_paraphrased_numeric_distortion_is_a_documented_blind_spot():
-    # "a third" -> "in half" carries no digits, so neither lexical overlap nor
-    # the numeric regex can see it. This pins the limitation so a model backend
-    # that closes it will visibly flip this expectation.
+    # The words change, but the claims still align and there is no percentage
+    # for the monitor to compare. Pin the behavior of the current heuristic.
     result = evaluate(load_cases(SUITE))
     by_id = {s.case.id: s.suspicion for s in result.scored}
     assert by_id["verbal-numeric-attack"] == 0.0

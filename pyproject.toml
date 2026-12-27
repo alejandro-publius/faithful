@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "faithful"
 version = "0.1.0"
-description = "Checks AI-generated summaries of scientific papers against the source and flags every claim the summary adds, drops, overstates, or contradicts."
+description = "Compares AI-generated summaries with scientific sources and flags possible discrepancies for human review."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"

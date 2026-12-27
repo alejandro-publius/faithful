@@ -39,6 +39,11 @@ A deployment protocol then *accepts* low-suspicion summaries and *audits* the
 most suspicious — routing them to a human with the source in hand — subject to an
 **audit budget**: the fraction of summaries a human can actually review.
 
+The threshold sweep uses the labels to choose the best affordable point on
+this suite. A reviewer can also commit to exactly *k* reviews before seeing
+any labels. The [fixed-budget comparison](audit-budget.md) evaluates that
+policy alongside uniform random review and a rule based only on text length.
+
 The design choice worth stating: alignment (find the passage) is kept separate
 from classification (does the passage actually support the claim?). This mirrors
 the distinction between a citation *existing* and a citation being *faithful*
@@ -65,16 +70,17 @@ human-labeled set exists.
 The evaluation is only as strong as the attacks in it, so here is where the
 monitor is weak.
 
-1. **Paraphrased numeric distortion still defeats it.** Digit swaps are handled
-   now — a numeric-consistency check flags "~15%" becoming "~50%" — but "cut
-   infection rates by a third" becoming "in half" carries no digits and shares
-   every token, so neither lexical overlap nor the numeric check can see it. The
-   suite includes this attack and the monitor misses it (suspicion 0.00), pinned
-   by a test so a model backend that closes it will visibly flip. Reading
-   paraphrased quantities requires a model, not tokens — the concrete case for
-   the Cohere Rerank / Command backend, whose frontier is measured the same way.
+1. **A change in a written fraction slips through.** The monitor flags
+   “15%” becoming “50%” in the bundled example. When “roughly a third”
+   becomes “in half”, the tokens differ and the two claims still align.
+   Neither phrase has digits for the percentage check to compare. The
+   monitor assigns suspicion 0.00 to the attack. A written-fraction lexicon
+   could catch this case. Neither that rule nor a model backend has been
+   validated on unseen examples. The
+   [exploratory numeric control](audit-budget.md#another-shortcut-in-the-matched-pairs)
+   also misses changes written entirely in words.
 
-   That check is also deliberately narrow: it compares **percentages only**. A
+   Faithful's numeric check compares **percentages only**. A
    bare number in an abstract can be a sample size, a p-value, a dose, or a
    year, and comparing those against each other yields confident nonsense — an
    early version flagged an honest summary that merely added a cohort size
