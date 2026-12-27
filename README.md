@@ -58,9 +58,16 @@ seven of nine honest summaries copy the source exactly. With seven reviews,
 Faithful catches seven attacks. A rule that only checks how much shorter the
 summary is also catches seven. Five attacks appear in both sets.
 
+**Remove that shortcut.** Give each of [12 new sources](examples/length_matched.jsonl)
+one faithful paraphrase and an equally long distortion. The default monitor
+scores the distortion higher in **2 pairs** and ties in **10**. With 12
+reviews across all 24 summaries, it sends an expected 6.67 distortions to
+review. Both shortening and random selection average 6.
+
 ```bash
 python examples/run_audit_budget.py --audits 7
 python examples/run_audit_budget.py --audits 9 --json
+python examples/run_audit_budget.py --suite examples/length_matched.jsonl --audits 12 --paired
 ```
 
 This [fixed-budget comparison](docs/audit-budget.md) includes random review
@@ -351,6 +358,7 @@ faithful/
 │   ├── sample_summary.txt  a summary that overstates one claim, drops a caveat
 │   ├── run_example.py      runs the pipeline and prints a per-claim report
 │   ├── control_suite.jsonl synthetic faithful/unfaithful summaries for the eval
+│   ├── length_matched.jsonl paired paraphrases with the length shortcut removed
 │   ├── run_audit_budget.py compares rankings at a fixed review count
 │   └── run_control_eval.py runs the control evaluation and prints the frontier
 ├── web/index.html          dependency-free side-by-side viewer

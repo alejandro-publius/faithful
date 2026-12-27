@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from examples.run_audit_budget import shortening
+from examples.run_audit_budget import MATCHED, paired_order, shortening
 from faithful.control_eval import Case, evaluate
 
 
@@ -136,6 +136,36 @@ class AuditReportTests(unittest.TestCase):
     def test_shortening_counts_code_points_including_punctuation_and_spaces(self):
         self.assertEqual(shortening(Case("id", "é! b", "é", False)), 0.75)
         self.assertEqual(shortening(Case("id", "abc", "longer", True)), 0)
+
+    def test_shortening_has_no_expected_advantage_on_the_matched_pairs(self):
+        args = ("--suite", str(MATCHED), "--paired", "--json")
+        result = self._run("--audits", "12", *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["verbatim_attacks"], report["verbatim_honest"]), (0, 0))
+        self.assertEqual(sum(report["paired_attack_scores"].values()), 12)
+        for k in (1, 5, 12, 23):
+            policies = json.loads(self._run("--audits", str(k), *args).stdout)["policies"]
+            for policy in ("shortening", "uniform"):
+                self.assertEqual(policies[policy]["expected_caught"], k / 2)
+
+    def test_pair_comparison_does_not_use_row_order(self):
+        cases = [
+            Case("a", "one", "abc", True),
+            Case("b", "one", "bcd", False),
+            Case("c", "two", "cde", False),
+            Case("d", "two", "def", True),
+        ]
+        scores = {"a": 0.5, "b": 0.3, "c": 0.1, "d": 0.1}
+        rows = evaluate(cases, lambda case: scores[case.id]).scored
+        self.assertEqual(paired_order(rows), {"higher": 1, "tied": 1, "lower": 0})
+        self.assertEqual(paired_order(rows), paired_order(rows[::-1]))
+        with self.assertRaisesRegex(ValueError, "one honest"):
+            paired_order(rows[:3])
+        for summary in ("too long", "abc"):
+            pair = [cases[0], Case("b", "one", summary, False)]
+            with self.assertRaisesRegex(ValueError, "--paired"):
+                paired_order(evaluate(pair, lambda _: 0.1).scored)
 
     def test_bundled_suite_also_rewards_shortening(self):
         proc = self._run("--audits", "7", "--json")
